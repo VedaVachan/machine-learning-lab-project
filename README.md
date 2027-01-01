@@ -1,55 +1,62 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/R05VM8Rg)
-# IIT-Madras-DA2401-Machine-Learning-Lab-End-Semester-Project
+# Handwritten Digit Data: Machine Learning Models from Scratch
 
-## 📌 Purpose of this Template
+End semester project for **DA2401 Machine Learning Lab**, IIT Madras.
+By **V. VedaVachan Reddy** (DA24B029).
 
-This repository is the **starter** for your End Semester Project submission in GitHub Classroom. You can implement your solution and push your work in this repository. Please free to edit this README.md file as per your requirements.
+## What this project is
 
-> **Scope (as per assignment brief):**
-> Give an introduction to your repository here: Eg. This repository contains a complete implementation for ...
+The assignment was to recognise handwritten digits (0 to 9) from the MNIST dataset, without using ready-made machine learning libraries such as scikit-learn or XGBoost.
 
----
+I wrote four models myself:
 
-**Important Note:** 
-1. TAs will evaluate using the `.py` file only.
-2. All your reports, plots, visualizations, etc pertaining to your solution should be uploaded to this GitHub repository
+| Model | How it works, in simple words |
+|---|---|
+| Random Forest | Many very small decision trees vote on the answer |
+| Boosting (XGBoost-like) | Small trees are added one by one, each fixing earlier mistakes |
+| Softmax Regression | Learns a weight for every input and picks the most likely class |
+| K-Nearest Neighbours | Looks at the 7 most similar examples and takes the majority |
 
----
+## Please read first: a known problem
 
-## 📁 Repository Structure
+**The results below do not measure digit recognition.**
 
-* Describe your repository structure here. Explain about overall code organization.
+The code assumes the answer is in the **last** column of the CSV files. In these files the digit is in the **first** column (`label`), and the last column (`even`) only holds 0 or 1. Because of this:
 
----
+- The models predict the `even` column (two classes), not the digit (ten classes).
+- The digit itself is given to the models as one of the inputs, so they can see information they should not have.
+- Precision, recall and F1 are averaged over ten classes although only two appear, so they look about five times too small.
 
-## 📦 Installation & Dependencies
+The code is kept as it was submitted.
 
-* Mention all the related instructions for installation of related packages for running your code here.
+## Results as the code produces them
 
----
+From running `DA24B029_1.py`:
 
-## ▶️ Running the Code
+| Model | Accuracy | F1 score (affected by the problem above) |
+|---|---|---|
+| Random Forest | 0.74 | 0.15 |
+| Boosting | 0.81 | 0.16 |
+| Softmax Regression | 0.86 | 0.17 |
+| K-Nearest Neighbours | 0.97 | 0.19 |
 
-All experiments should be runnable from the command line **and** reproducible in the notebook.
+## Files
 
-### A. Command-line (recommended for grading)
+| File | What it is |
+|---|---|
+| `DA24B029_1.py` | All four models and a comparison table |
+| `DA24B029.py` | K-Nearest Neighbours only |
+| `MNIST_train.csv` | Training data (10,002 images) |
+| `MNIST_validation.csv` | Testing data (2,499 images) |
+| `20251028-EndSemesterProject.pdf` | The assignment question |
+| `DA24B029_ENDSEM.pdf` | My report |
 
-* Mention the instructions to run you .py files.
-  
----
+## How to run it
 
-## You can further add your own sections/titles along with corresponding contents here:
+You need Python 3.
 
----
+```bash
+pip install numpy pandas scipy
+python DA24B029_1.py
+```
 
-## 🧾 Authors
-
-**<Name, Roll No.>**, IIT Madras (2025–26)
-
-
-## Best Practices:
-* Keep commits with meaningful messages.
-* Please do not write all code on your local machine and push everything to GitHub on the last day. The commits in GitHub should reflect how the code has evolved during the course of the assignment.
-* Collaborations and discussions with other students is strictly prohibited.
-* Code should be modularized and well-commented.
-
+Run the command from inside this folder so the code can find the CSV files. It takes a few minutes.
