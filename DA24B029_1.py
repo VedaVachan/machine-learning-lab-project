@@ -47,51 +47,111 @@ def macro_f1(pred,y):
     return 2*p*r/(p+r+1e-9)
 
 # Random Forest 
-class DecisionStump:
-    def fit(self,X,y,features):
-        best_err=np.inf
-        for f in features:
-            thr=np.median(X[:,f])
-            left=X[:,f] <=thr
-            right=~left
+class DecisionTree:
+    #pixels (0 to 1) are grouped into bins, so all thresholds of a feature are checked together
+    BINS=16
 
-            left_label=np.bincount(y[left],minlength=10).argmax() if left.any() else 0
-            right_label=np.bincount(y[right],minlength=10).argmax() if right.any() else 0
+    def __init__(self,max_depth=15,max_features=28,min_samples=2):
+        self.max_depth=max_depth
+        self.max_features=max_features
+        self.min_samples=min_samples
 
-            preds=np.where(left,left_label,right_label)
-            err=np.sum(preds != y)
+    def fit(self,B,y):
+        #B holds the bin number of every pixel
+        self.feature=[]
+        self.split_bin=[]
+        self.left=[]
+        self.right=[]
+        self.label=[]
+        self._build(B,y,np.arange(len(y)),0)
+        self.feature=np.array(self.feature)
+        self.split_bin=np.array(self.split_bin)
+        self.left=np.array(self.left)
+        self.right=np.array(self.right)
+        self.label=np.array(self.label)
 
-            if err<best_err:
-                best_err=err
-                self.feature=f
-                self.threshold=thr
-                self.left_label=left_label
-                self.right_label=right_label
+    def _build(self,B,y,idx,depth):
+        node=len(self.label)
+        counts=np.bincount(y[idx],minlength=10)
+        self.label.append(counts.argmax())
+        self.feature.append(-1)      #-1 means leaf
+        self.split_bin.append(0)
+        self.left.append(-1)
+        self.right.append(-1)
 
-    def predict(self,X):
-        left = X[:,self.feature] <= self.threshold
-        return np.where(left,self.left_label,self.right_label)
+        if depth>=self.max_depth or len(idx)<self.min_samples or counts.max()==len(idx):
+            return node
+
+        split=self._best_split(B,y,idx,counts)
+        if split is None:
+            return node
+
+        f,b=split
+        go_left=B[idx,f]<=b
+        self.feature[node]=f
+        self.split_bin[node]=b
+        self.left[node]=self._build(B,y,idx[go_left],depth+1)
+        self.right[node]=self._build(B,y,idx[~go_left],depth+1)
+        return node
+
+    def _best_split(self,B,y,idx,counts):
+        m=min(self.max_features,B.shape[1])
+        features=np.random.choice(B.shape[1],m,replace=False)
+
+        #count samples for every (feature, bin, digit)
+        sub=B[idx][:,features].astype(int)
+        codes=(np.arange(m)*self.BINS+sub)*10+y[idx][:,None]
+        hist=np.bincount(codes.ravel(),minlength=m*self.BINS*10).reshape(m,self.BINS,10)
+
+        left=hist.cumsum(axis=1)[:,:-1,:]
+        right=counts-left
+        nl=left.sum(axis=2)
+        nr=right.sum(axis=2)
+        valid=(nl>0)&(nr>0)
+        if not valid.any():
+            return None
+
+        #lowest weighted gini = highest value of this score
+        score=(left**2).sum(axis=2)/np.maximum(nl,1)+(right**2).sum(axis=2)/np.maximum(nr,1)
+        score=np.where(valid,score,-1)
+        i,b=np.unravel_index(score.argmax(),score.shape)
+        return features[i],b
+
+    def predict(self,B):
+        node=np.zeros(len(B),dtype=int)
+        while True:
+            active=np.where(self.feature[node]>=0)[0]
+            if len(active)==0:
+                return self.label[node]
+            cur=node[active]
+            go_left=B[active,self.feature[cur]]<=self.split_bin[cur]
+            node[active]=np.where(go_left,self.left[cur],self.right[cur])
 
 class SimpleRandomForest:
-    def __init__(self,n_trees=20,max_features=100):
+    def __init__(self,n_trees=60,max_depth=15,max_features=28):
         self.n_trees=n_trees
+        self.max_depth=max_depth
         self.max_features=max_features
+
+    def _to_bins(self,X):
+        bins=DecisionTree.BINS
+        return np.minimum((X*bins).astype(np.uint8),bins-1)
 
     def fit(self,X,y):
         start=time.time()
-        n,d=X.shape
+        n=X.shape[0]
+        B=self._to_bins(X)
         self.trees=[]
         for _ in range(self.n_trees):
             idx=np.random.choice(n,n,replace=True)
-            Xb,yb=X[idx], y[idx]
-            features=np.random.choice(d,min(self.max_features,d),replace=False)
-            stump=DecisionStump()
-            stump.fit(Xb,yb,features)
-            self.trees.append(stump)
+            tree=DecisionTree(self.max_depth,self.max_features)
+            tree.fit(B[idx],y[idx])
+            self.trees.append(tree)
         self.train_time=time.time() - start
 
     def predict(self,X):
-        all_preds=np.array([tree.predict(X) for tree in self.trees])  # (n_trees, n_samples)
+        B=self._to_bins(X)
+        all_preds=np.array([tree.predict(B) for tree in self.trees])  # (n_trees, n_samples)
         final=[]
         for i in range(all_preds.shape[1]):
             final.append(np.bincount(all_preds[:, i], minlength=10).argmax())
@@ -238,7 +298,7 @@ def run_all():
     results = []
 
     # 1) Random Forest
-    rf=SimpleRandomForest(n_trees=60,max_features=200)
+    rf=SimpleRandomForest(n_trees=60,max_depth=15,max_features=28)
     rf.fit(X_train,y_train)
     rp=rf.predict(X_test)
     acc=accuracy(rp,y_test)
