@@ -63,11 +63,12 @@ def main():
     train=load_csv("MNIST_train.csv")
     test=load_csv("MNIST_validation.csv")
 
-    X_train=train[:,:-1]/255.0
-    y_train=train[:,-1].astype(int)
+    # columns: label (the digit), 784 pixels, even (not used)
+    X_train=train[:,1:-1]/255.0
+    y_train=train[:,0].astype(int)
 
-    X_test=test[:,:-1]/255.0
-    y_test=test[:,-1].astype(int)
+    X_test=test[:,1:-1]/255.0
+    y_test=test[:,0].astype(int)
 
     knn=KNN(k=7)
     knn.fit(X_train,y_train)

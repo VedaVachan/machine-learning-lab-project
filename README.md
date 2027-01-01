@@ -1,4 +1,4 @@
-# Handwritten Digit Data: Machine Learning Models from Scratch
+# Handwritten Digit Recognition: Machine Learning Models from Scratch
 
 End semester project for **DA2401 Machine Learning Lab**, IIT Madras.
 By **V. VedaVachan Reddy** (DA24B029).
@@ -16,28 +16,26 @@ I wrote four models myself:
 | Softmax Regression | Learns a weight for every input and picks the most likely class |
 | K-Nearest Neighbours | Looks at the 7 most similar examples and takes the majority |
 
-## Please read first: a known problem
+## Results
 
-**The results below do not measure digit recognition.**
+Trained on 10,002 images and tested on 2,499 images the models had not seen. From running `DA24B029_1.py`:
 
-The code assumes the answer is in the **last** column of the CSV files. In these files the digit is in the **first** column (`label`), and the last column (`even`) only holds 0 or 1. Because of this:
+| Model | Accuracy | Precision | Recall | F1 score | Training time |
+|---|---|---|---|---|---|
+| Random Forest | 0.21 | 0.04 | 0.20 | 0.07 | 6 s |
+| Boosting | 0.67 | 0.67 | 0.66 | 0.66 | 60 s |
+| Softmax Regression | 0.87 | 0.86 | 0.86 | 0.86 | 1 s |
+| **K-Nearest Neighbours** | **0.94** | **0.95** | **0.94** | **0.95** | none |
 
-- The models predict the `even` column (two classes), not the digit (ten classes).
-- The digit itself is given to the models as one of the inputs, so they can see information they should not have.
-- Precision, recall and F1 are averaged over ten classes although only two appear, so they look about five times too small.
+K-Nearest Neighbours is the best model here. It has no training step, but it is slow when predicting because it compares each image with all the training images.
 
-The code is kept as it was submitted.
+Random Forest does badly because each of its trees asks only one question, so a single tree can only ever choose between two digits. Deeper trees should help.
 
-## Results as the code produces them
+## Correction made after submission
 
-From running `DA24B029_1.py`:
+The version I submitted, and the numbers in my PDF report, had a mistake. The code used the last CSV column (`even`, which is only 0 or 1) as the answer instead of the first column (`label`, the digit), and it also gave the digit to the models as an input.
 
-| Model | Accuracy | F1 score (affected by the problem above) |
-|---|---|---|
-| Random Forest | 0.74 | 0.15 |
-| Boosting | 0.81 | 0.16 |
-| Softmax Regression | 0.86 | 0.17 |
-| K-Nearest Neighbours | 0.97 | 0.19 |
+The code now uses `label` as the answer and only the 784 pixel values as inputs. The results above are from the corrected code, so they do not match the PDF report. The submitted version is still in the commit history.
 
 ## Files
 
@@ -48,7 +46,7 @@ From running `DA24B029_1.py`:
 | `MNIST_train.csv` | Training data (10,002 images) |
 | `MNIST_validation.csv` | Testing data (2,499 images) |
 | `20251028-EndSemesterProject.pdf` | The assignment question |
-| `DA24B029_ENDSEM.pdf` | My report |
+| `DA24B029_ENDSEM.pdf` | My report (written before the correction) |
 
 ## How to run it
 
